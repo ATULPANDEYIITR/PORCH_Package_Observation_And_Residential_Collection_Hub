@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-
 from conftest import auth
+from fastapi.testclient import TestClient
 from porch_package_observation_and_residential_collection_hub.main import create_app
 from porch_package_observation_and_residential_collection_hub.security import actor_dependency
 
