@@ -42,8 +42,8 @@ class Package(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now)
 
-    collections: Mapped[list["CollectionRecord"]] = relationship(back_populates="package", cascade="all, delete-orphan")
-    notifications: Mapped[list["NotificationOutbox"]] = relationship(back_populates="package", cascade="all, delete-orphan")
+    collections: Mapped[list[CollectionRecord]] = relationship(back_populates="package", cascade="all, delete-orphan")
+    notifications: Mapped[list[NotificationOutbox]] = relationship(back_populates="package", cascade="all, delete-orphan")
     __mapper_args__ = {"version_id_col": version}
 
 
