@@ -4,7 +4,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from porch_package_observation_and_residential_collection_hub.db import Base
-from porch_package_observation_and_residential_collection_hub.models import NotificationOutbox, Package
+from porch_package_observation_and_residential_collection_hub.models import (
+    NotificationOutbox,
+    Package,
+)
 from porch_package_observation_and_residential_collection_hub.notifications import OutboxDispatcher
 
 

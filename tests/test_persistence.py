@@ -3,7 +3,11 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.orm.exc import StaleDataError
 
-from porch_package_observation_and_residential_collection_hub.db import Base, build_engine, build_session_factory
+from porch_package_observation_and_residential_collection_hub.db import (
+    Base,
+    build_engine,
+    build_session_factory,
+)
 from porch_package_observation_and_residential_collection_hub.models import Package
 
 

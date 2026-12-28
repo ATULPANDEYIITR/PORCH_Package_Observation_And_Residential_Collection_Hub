@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import pytest
+from fastapi.testclient import TestClient
+
 from conftest import auth
+from porch_package_observation_and_residential_collection_hub.main import create_app
+from porch_package_observation_and_residential_collection_hub.security import actor_dependency
 
 
 def payload(**overrides):
@@ -169,18 +174,12 @@ def test_dashboard_is_served_with_security_headers(client):
 
 
 def test_unconfigured_api_fails_closed():
-    from fastapi.testclient import TestClient
-    from porch_package_observation_and_residential_collection_hub.main import create_app
-
     app = create_app(database_url="sqlite+pysqlite:///:memory:", api_keys={})
     with TestClient(app) as isolated_client:
         assert isolated_client.get("/api/v1/packages").status_code == 503
 
 
 def test_weak_configured_api_keys_are_rejected():
-    import pytest
-    from porch_package_observation_and_residential_collection_hub.security import actor_dependency
-
     with pytest.raises(ValueError, match="at least 32 characters"):
         actor_dependency({"short": "admin"})
 
