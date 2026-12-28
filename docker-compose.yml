@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-porch}
+      POSTGRES_USER: ${POSTGRES_USER:-porch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - porch-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-porch} -d ${POSTGRES_DB:-porch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [porch-internal]
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORCH_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-porch}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-porch}
+      PORCH_API_TOKEN: ${PORCH_API_TOKEN:?Set PORCH_API_TOKEN in .env}
+      PORCH_ENVIRONMENT: production
+      PORCH_CREATE_SCHEMA: "false"
+      PORCH_LOG_LEVEL: INFO
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [porch-internal]
+
+volumes:
+  porch-postgres-data:
+
+networks:
+  porch-internal:
+    driver: bridge

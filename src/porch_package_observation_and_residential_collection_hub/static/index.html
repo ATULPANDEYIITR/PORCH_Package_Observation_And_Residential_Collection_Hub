@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="PORCH residential package intake and collection dashboard">
+  <title>PORCH Operations</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">P</div>
+    <div><strong>PORCH</strong><span>Package Operations</span></div>
+    <div class="topbar-spacer"></div>
+    <span id="connection-state" class="connection-state">Not connected</span>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div><p class="eyebrow">RESIDENTIAL OPERATIONS</p><h1>Package desk</h1><p class="muted">Register arrivals, track custody and verify resident handovers.</p></div>
+      <div class="auth-panel">
+        <label for="api-key">Operator API key</label>
+        <div class="auth-row"><input id="api-key" type="password" autocomplete="off" placeholder="Paste configured API key"><button id="connect-button" class="button primary">Connect</button></div>
+        <small id="auth-message" class="muted">Keys stay in this browser tab and are not saved.</small>
+      </div>
+    </section>
+    <section class="metrics" aria-label="Package metrics">
+      <article class="metric"><span>Total packages</span><strong id="metric-total">—</strong></article>
+      <article class="metric"><span>Awaiting notification</span><strong id="metric-arrived">—</strong></article>
+      <article class="metric"><span>Awaiting collection</span><strong id="metric-notified">—</strong></article>
+      <article class="metric"><span>Pending in-app notices</span><strong id="metric-pending">—</strong></article>
+    </section>
+    <div class="content-grid">
+      <section class="panel intake-panel">
+        <div class="panel-heading"><div><p class="eyebrow">NEW ARRIVAL</p><h2>Register package</h2></div></div>
+        <form id="package-form">
+          <div class="form-grid">
+            <label>Tracking code<input name="tracking_code" maxlength="64" required placeholder="PX-1042"></label>
+            <label>Carrier<input name="carrier" maxlength="80" required placeholder="Courier company"></label>
+            <label>Building / unit<input name="unit_number" maxlength="32" required placeholder="B-204"></label>
+            <label>Recipient name<input name="recipient_name" maxlength="120" required placeholder="Resident name"></label>
+            <label>Sender<input name="sender" maxlength="120" placeholder="Optional"></label>
+            <label>Recipient contact<input name="recipient_contact" maxlength="160" placeholder="Optional"></label>
+            <label class="full-width">Description<input name="description" maxlength="240" placeholder="Parcel description (optional)"></label>
+          </div>
+          <button class="button primary full-button" type="submit">Register arrival</button>
+          <p id="form-message" class="form-message" role="status"></p>
+        </form>
+      </section>
+      <section class="panel work-panel">
+        <div class="panel-heading"><div><p class="eyebrow">LIVE REGISTER</p><h2>Package tracking</h2></div><button id="refresh-button" class="button subtle" disabled>Refresh</button></div>
+        <div class="filters">
+          <label class="search-label">Unit<input id="unit-filter" placeholder="Filter by unit"></label>
+          <label>Status<select id="status-filter"><option value="">All statuses</option><option value="arrived">Arrived</option><option value="notified">Notified</option><option value="collected">Collected</option><option value="returned">Returned</option><option value="lost">Lost</option></select></label>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Tracking</th><th>Recipient / Unit</th><th>Carrier</th><th>Status</th><th>Received</th><th>Action</th></tr></thead><tbody id="package-rows"><tr><td colspan="6" class="empty-state">Connect with an operator API key to load package records.</td></tr></tbody></table></div>
+        <p id="table-message" class="muted table-message" aria-live="polite"></p>
+      </section>
+    </div>
+    <footer>PORCH · Operational records are access-controlled. Notification records are queued until a delivery provider is configured.</footer>
+  </main>
+  <dialog id="collection-dialog">
+    <form id="collection-form" method="dialog">
+      <div class="panel-heading"><div><p class="eyebrow">CUSTODY CONTROL</p><h2>Verify handover</h2></div><button type="button" id="close-dialog" class="button subtle">Close</button></div>
+      <input type="hidden" name="package_id">
+      <label>Recipient name<input name="recipient_name" required maxlength="120"></label>
+      <label>Verification method<select name="verification_method"><option value="resident_confirmation">Resident confirmation</option><option value="otp">OTP checked</option><option value="id_check">ID checked</option></select></label>
+      <label>Operator note<input name="verification_note" maxlength="240" placeholder="Optional, do not enter ID or OTP values"></label>
+      <button class="button primary full-button" type="submit">Confirm collection</button>
+      <p id="collection-message" class="form-message" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>
