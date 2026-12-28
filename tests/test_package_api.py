@@ -183,3 +183,10 @@ def test_weak_configured_api_keys_are_rejected():
 
     with pytest.raises(ValueError, match="at least 32 characters"):
         actor_dependency({"short": "admin"})
+
+
+def test_dashboard_assets_are_served_from_the_configured_static_mount(client):
+    assert client.get("/styles.css").status_code == 200
+    script = client.get("/app.js")
+    assert script.status_code == 200
+    assert "function renderPackages" in script.text
