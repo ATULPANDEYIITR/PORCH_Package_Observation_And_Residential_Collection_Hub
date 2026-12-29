@@ -15,6 +15,8 @@ PORCH is a package-intake and custody-tracking application for apartment buildin
 - Administrator-only failed-notification queue and audited manual retry operations.
 - Optional HTTPS webhook adapter and separately deployable worker CLI.
 - Operational analytics, audit activity, package detail and custody history.
+- Admin/concierge Returned and Lost transitions with required reasons and audit records.
+- Current-page CSV export with contact fields excluded and spreadsheet-formula input neutralised.
 - Responsive operations dashboard with quick search, server-side filters, pagination, theme switching, live refresh and notification recovery.
 - Installable PWA shell with static-asset caching and a safe offline page. Authenticated API responses and operator keys are never cached.
 - Alembic migrations, Docker deployment, automated tests, dependency auditing and GitHub Actions CodeQL.
@@ -58,10 +60,10 @@ The API fails closed when no key is configured: protected endpoints return 503 r
 The dashboard presents three role-aware workspaces:
 
 - **Overview:** lifecycle distribution, completion rate, operational totals and recent audit activity (administrator).
-- **Packages:** package intake, server-side unit/status filters, current-page quick search, pagination, package detail and custody history.
+- **Packages:** package intake, server-side unit/status filters, current-page quick search, pagination, package detail, custody history, admin/concierge terminal-status actions and contact-minimised CSV export.
 - **Notifications:** pending outbox events, failed delivery visibility and administrator-only retry controls.
 
-The interface refreshes the API-backed workspace every 45 seconds while the page is visible. Use the Refresh control for immediate synchronisation. Keyboard shortcuts: slash focuses package search and R refreshes the workspace when focus is not in an input field. The theme preference is stored locally; API keys remain in tab memory only.
+CSV export contains only the currently loaded and locally filtered page; it is not a full-register export endpoint. The interface refreshes the API-backed workspace every 45 seconds while the page is visible. Use the Refresh control for immediate synchronisation. Keyboard shortcuts: slash focuses package search and R refreshes the workspace when focus is not in an input field. The theme preference is stored locally; API keys remain in tab memory only.
 
 PORCH can be installed as a browser app where the browser supports PWA installation. The service worker caches the static application shell only. It does not cache API or health responses, and the offline page does not display stale package or resident information.
 

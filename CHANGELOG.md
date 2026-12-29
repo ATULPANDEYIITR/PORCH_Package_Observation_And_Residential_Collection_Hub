@@ -4,6 +4,8 @@
 
 - Reworked the dashboard into role-aware Overview, Packages and Notifications workspaces.
 - Added lifecycle visualisation, KPI cards, audit activity, package search, filters, pagination, record detail and custody history.
+- Added audited Returned/Lost actions for administrators and concierges, including required reason capture.
+- Added contact-minimised current-page CSV export with spreadsheet-formula neutralisation.
 - Added administrator failed-notification recovery and dynamic operator feedback.
 - Added responsive design tokens, light/dark themes, keyboard shortcuts, live polling and installable PWA shell.
 - Added static-only service-worker caching and an offline shell that never caches authenticated APIs or personal records.
