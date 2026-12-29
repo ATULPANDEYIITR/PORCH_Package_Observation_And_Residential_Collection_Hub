@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased - Notification delivery runtime
+## Unreleased - Dashboard and application experience
+
+- Reworked the dashboard into role-aware Overview, Packages and Notifications workspaces.
+- Added lifecycle visualisation, KPI cards, audit activity, package search, filters, pagination, record detail and custody history.
+- Added administrator failed-notification recovery and dynamic operator feedback.
+- Added responsive design tokens, light/dark themes, keyboard shortcuts, live polling and installable PWA shell.
+- Added static-only service-worker caching and an offline shell that never caches authenticated APIs or personal records.
+- Added dashboard, manifest and service-worker tests plus JavaScript syntax checks in CI.
+
+## Notification delivery runtime
 
 - Added an HTTPS-only webhook adapter with redirect refusal, bounded timeouts and body-free errors.
 - Propagated the outbox identifier as an Idempotency-Key for receiver-side deduplication.
