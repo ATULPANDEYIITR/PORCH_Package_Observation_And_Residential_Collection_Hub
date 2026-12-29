@@ -35,13 +35,17 @@ status is optional; unit_number is an exact match. Offset must be non-negative; 
 
 ## Notification outbox and delivery worker
 
-GET /api/v1/notifications/outbox returns pending notification events. Intake creates durable outbox records, but no provider is contacted until the separately deployed worker is enabled and configured.
+GET /api/v1/notifications/outbox returns pending notification events for administrators and concierges.
+
+GET /api/v1/notifications/outbox/failed is administrator-only. It accepts offset and limit (1-500) and returns failed events, attempts and the stored exception class. Provider response bodies are not stored in the error field.
+
+POST /api/v1/notifications/outbox/{notification_id}/retry is administrator-only. It accepts only an event in failed state. It resets the event to pending and clears the active retry state so the worker can claim it again. The previous attempt count and exception class are retained in an audit event named notification.retry_requested. The original outbox ID is preserved so the receiving endpoint can apply idempotency to repeated delivery.
 
 The optional worker uses the standard-library HTTPS webhook adapter. Configure both PORCH_NOTIFICATION_WEBHOOK_URL and PORCH_NOTIFICATION_WEBHOOK_TOKEN. The endpoint must be HTTPS and must not include URL credentials, query parameters or fragments. The worker sends JSON containing id, channel, destination, template and payload. It sends the outbox ID in the Idempotency-Key header and a Bearer token in Authorization. The receiver should deduplicate by Idempotency-Key and return a 2xx response only after accepting the event.
 
 Run porch-worker --once for a single batch or porch-worker for continuous polling. The optional Compose worker is enabled with docker compose --profile notifications up -d notification-worker. The worker is not enabled by default. A provider-neutral webhook is a transport adapter, not a claim that email or SMS delivery is configured.
 
-Delivery is at-least-once: a process can crash after receiver acceptance and before the database acknowledgement. Receiver-side idempotency is required to prevent duplicate side effects. Redirects are rejected, request timeouts are bounded, and response bodies are not written to logs or stored in error fields. Retry scheduling and dead-letter state are handled by OutboxDispatcher.
+Delivery is at-least-once: a process can crash after receiver acceptance and before the database acknowledgement. Receiver-side idempotency is required to prevent duplicate side effects. Redirects are rejected, request timeouts are bounded, and response bodies are not written to logs or stored in error fields. Retry scheduling and dead-letter state are handled by OutboxDispatcher. Manual replay is restricted to administrators and is audited.
 
 ## Analytics and audit
 
@@ -54,4 +58,4 @@ GET /api/v1/analytics/summary returns all-package counts by lifecycle state, col
 
 ## Status codes
 
-201 package created; 200 successful reads/updates; 401 missing or invalid key; 403 insufficient role; 404 unknown package; 409 duplicate tracking, invalid transition or concurrent modification; 422 invalid request payload; 503 auth is unconfigured or readiness fails.
+201 package created; 200 successful reads/updates; 401 missing or invalid key; 403 insufficient role; 404 unknown package/notification; 409 duplicate tracking, invalid transition, non-failed retry request or concurrent modification; 422 invalid request payload; 503 auth is unconfigured or readiness fails.
