@@ -9,6 +9,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from .domain import PackageStatus
 from .models import AuditEvent, CollectionRecord, NotificationOutbox
+from .repositories import AuditRepository
 from .schemas import (
     AuditResponse,
     CollectionCreate,
@@ -102,7 +103,7 @@ def build_api_router(session_dependency, actor_dependency) -> APIRouter:
             )
             session.commit()
             session.refresh(package)
-            return _package_view(package, actor)
+            return package
         except NotFoundError as exc:
             session.rollback()
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -128,7 +129,7 @@ def build_api_router(session_dependency, actor_dependency) -> APIRouter:
             package = PackageService(session).change_terminal_status(package_id, target_status=payload.status.value, actor=actor.subject, reason=payload.reason)
             session.commit()
             session.refresh(package)
-            return _package_view(package, actor)
+            return package
         except NotFoundError as exc:
             session.rollback()
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -143,6 +144,64 @@ def build_api_router(session_dependency, actor_dependency) -> APIRouter:
     def list_notification_outbox(limit: int = Query(default=100, ge=1, le=500), session: Session = Depends(session_dependency), actor: Actor = Depends(admin_or_concierge)):
         statement = select(NotificationOutbox).where(NotificationOutbox.status == "pending").order_by(NotificationOutbox.created_at).limit(limit)
         return list(session.scalars(statement))
+
+    @router.get("/notifications/outbox/failed", response_model=list[NotificationResponse])
+    def list_failed_notifications(
+        offset: int = Query(default=0, ge=0),
+        limit: int = Query(default=100, ge=1, le=500),
+        session: Session = Depends(session_dependency),
+        actor: Actor = Depends(admin_only),
+    ):
+        statement = (
+            select(NotificationOutbox)
+            .where(NotificationOutbox.status == "failed")
+            .order_by(NotificationOutbox.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(session.scalars(statement))
+
+    @router.post("/notifications/outbox/{notification_id}/retry", response_model=NotificationResponse)
+    def retry_failed_notification(
+        notification_id: str,
+        session: Session = Depends(session_dependency),
+        actor: Actor = Depends(admin_only),
+    ):
+        notification = session.scalar(
+            select(NotificationOutbox)
+            .where(NotificationOutbox.id == notification_id)
+            .with_for_update()
+        )
+        if notification is None:
+            raise HTTPException(status_code=404, detail="Notification was not found")
+        if notification.status != "failed":
+            raise HTTPException(status_code=409, detail="Only failed notifications can be retried")
+
+        previous_attempts = notification.attempts
+        previous_error = notification.last_error
+        try:
+            AuditRepository(session).record(
+                actor=actor.subject,
+                action="notification.retry_requested",
+                resource_type="notification",
+                resource_id=notification.id,
+                details={
+                    "previous_attempts": previous_attempts,
+                    "previous_error": previous_error,
+                },
+            )
+            notification.status = "pending"
+            notification.attempts = 0
+            notification.processing_at = None
+            notification.next_attempt_at = None
+            notification.last_error = None
+            notification.sent_at = None
+            session.commit()
+            session.refresh(notification)
+            return notification
+        except Exception:
+            session.rollback()
+            raise
 
     @router.get("/analytics/summary")
     def get_analytics(session: Session = Depends(session_dependency), actor: Actor = Depends(admin_or_concierge)):

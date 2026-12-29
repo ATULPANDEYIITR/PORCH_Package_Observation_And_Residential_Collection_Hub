@@ -76,6 +76,7 @@ class NotificationResponse(BaseModel):
     template: str
     status: NotificationStatus
     attempts: int
+    last_error: str | None
     next_attempt_at: datetime | None
     created_at: datetime
     sent_at: datetime | None
