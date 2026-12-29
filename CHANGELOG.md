@@ -1,13 +1,14 @@
 # Changelog
 
-## 0.3.0 - Notification delivery runtime
+## Unreleased - Notification delivery runtime
 
 - Added an HTTPS-only webhook adapter with redirect refusal, bounded timeouts and body-free errors.
 - Propagated the outbox identifier as an Idempotency-Key for receiver-side deduplication.
 - Added the porch-worker CLI for one-batch and continuous outbox dispatch.
 - Added bounded webhook, polling, batch and retry configuration.
 - Added an opt-in Docker Compose notification worker profile.
-- Added gateway and worker tests and updated API/operations documentation.
+- Added an administrator-only failed-notification queue and audited manual retry.
+- Added gateway, worker and notification-operations API tests; expanded API and operations documentation.
 - Notification delivery remains opt-in and requires an operator-managed receiver; no email/SMS provider is configured.
 
 ## 0.2.0 - Production foundation

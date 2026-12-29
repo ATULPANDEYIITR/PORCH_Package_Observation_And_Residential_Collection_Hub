@@ -37,7 +37,21 @@ For a one-time operator dispatch or diagnostic batch:
 
     porch-worker --once
 
-The worker uses a bounded HTTP timeout, rejects redirects and logs only aggregate batch counts. Delivery is at-least-once. A receiver can observe a duplicate if PORCH stops after the receiver accepted a message but before the database commit. Keep receiver-side idempotency enabled. Monitor worker logs and failed outbox records; do not retry dead-letter events indefinitely without checking the receiving system.
+The worker uses a bounded HTTP timeout, rejects redirects and logs only aggregate batch counts. Delivery is at-least-once. A receiver can observe a duplicate if PORCH stops after the receiver accepted a message but before the database commit. Keep receiver-side idempotency enabled.
+
+### Failed delivery recovery
+
+Administrators can inspect failed events through:
+
+    GET /api/v1/notifications/outbox/failed?offset=0&limit=100
+
+After investigating the failure and correcting the receiver or configuration, an administrator can requeue a failed event:
+
+    POST /api/v1/notifications/outbox/{notification_id}/retry
+
+The retry endpoint rejects events that are not in failed state. It returns the event to pending, resets its attempt counter and clears active error/backoff fields so the worker may claim it again. The previous attempt count and exception class are preserved in the audit event notification.retry_requested. The outbox event ID is unchanged; the receiver must continue deduplicating with Idempotency-Key. Do not blindly requeue events while the receiver is unhealthy or without checking whether it already accepted an earlier request.
+
+Monitor worker batch counts, oldest pending outbox record, retries and failed events. Avoid indefinite repeated manual retries without investigating the provider/receiver.
 
 ## Backup
 

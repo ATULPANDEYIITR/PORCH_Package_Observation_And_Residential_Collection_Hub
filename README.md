@@ -12,6 +12,7 @@ PORCH is a package-intake and custody-tracking application for apartment buildin
 - Collector responses redact recipient contact details.
 - Transactional audit events and notification outbox records.
 - Provider-neutral outbox dispatcher with bounded retries, lease recovery and at-least-once delivery semantics.
+- Admin-only failed-notification queue and audited manual retry operations.
 - Optional HTTPS webhook adapter and separately deployable worker CLI.
 - Operational analytics, filtered/paginated package queries, liveness and readiness endpoints.
 - Browser dashboard for package registration, tracking and handover operations.
@@ -65,6 +66,8 @@ All application endpoints are versioned under /api/v1 and require Authorization:
 | GET | /api/v1/packages/{id}/collections | admin, concierge, collector | Retrieve custody history |
 | POST | /api/v1/packages/{id}/status | admin, concierge | Mark a package returned or lost |
 | GET | /api/v1/notifications/outbox | admin, concierge | View pending notification work |
+| GET | /api/v1/notifications/outbox/failed | admin | Review failed notification events |
+| POST | /api/v1/notifications/outbox/{id}/retry | admin | Requeue a failed event and write an audit record |
 | GET | /api/v1/analytics/summary | admin, concierge | Operational counts and pending work |
 | GET | /api/v1/audit | admin | Browse audit events |
 | GET | /health/live | public | Process liveness |
@@ -87,7 +90,7 @@ For Docker Compose, enable the optional worker profile:
 docker compose --profile notifications up --build -d notification-worker
 ~~~
 
-The worker is not started by default. Delivery is at-least-once; the receiver must use the Idempotency-Key header to suppress duplicate side effects. See [notification operations](docs/operations.md#notification-delivery).
+The worker is not started by default. Delivery is at-least-once; the receiver must use the Idempotency-Key header to suppress duplicate side effects. Review failed messages with the admin-only /api/v1/notifications/outbox/failed endpoint. After investigating and correcting the receiver issue, an administrator can requeue an event through /api/v1/notifications/outbox/{id}/retry. See [notification operations](docs/operations.md#notification-delivery).
 
 ## Database and migrations
 
@@ -109,7 +112,7 @@ coverage report
 ruff check src tests migrations
 ~~~
 
-Tests cover API authentication and roles, package state transitions, collection records, database persistence/version conflicts, data redaction, notification retries, webhook request safety, worker delivery, analytics and dashboard delivery. GitHub Actions runs tests, coverage, Ruff, dependency auditing and a Docker build.
+Tests cover API authentication and roles, package state transitions, collection records, database persistence/version conflicts, data redaction, notification retries, webhook request safety, worker delivery, failed queue access and audited retry, analytics and dashboard delivery. GitHub Actions runs tests, coverage, Ruff, dependency auditing and a Docker build.
 
 ## Docker deployment
 
