@@ -11,7 +11,9 @@ from porch_package_observation_and_residential_collection_hub.gateways import (
     NotificationDeliveryError,
     WebhookNotificationGateway,
 )
-from porch_package_observation_and_residential_collection_hub.notifications import NotificationMessage
+from porch_package_observation_and_residential_collection_hub.notifications import (
+    NotificationMessage,
+)
 
 
 def message() -> NotificationMessage:

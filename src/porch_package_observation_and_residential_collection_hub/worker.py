@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import logging
 import signal
+from collections.abc import Callable
 from threading import Event
-from typing import Callable
 
 from sqlalchemy.orm import Session
 
