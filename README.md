@@ -70,7 +70,7 @@ All application endpoints are versioned under /api/v1 and require Authorization:
 | GET | /health/live | public | Process liveness |
 | GET | /health/ready | public | Database readiness |
 
-See [API details](docs/api.md), [architecture](docs/architecture.md), [security guidance](docs/security.md) and [operations](docs/operations.md).
+See [API details](docs/api.md), [architecture](docs/architecture.md), [security guidance](docs/security.md), [operations](docs/operations.md) and the [live assessment and roadmap](docs/assessment-2026-12-29.md).
 
 ## Notification worker
 
