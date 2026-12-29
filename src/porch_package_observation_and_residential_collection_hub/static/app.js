@@ -241,6 +241,46 @@
       + " loaded records match this search. Change filters to search other pages.";
   }
 
+
+  function exportCurrentPage() {
+    const packages = state.filteredPackages;
+    if (!packages.length) {
+      toast("There are no package rows on this page to export.", true);
+      return;
+    }
+    const columns = [
+      ["Tracking code", "tracking_code"],
+      ["Carrier", "carrier"],
+      ["Unit", "unit_number"],
+      ["Recipient", "recipient_name"],
+      ["Sender", "sender"],
+      ["Description", "description"],
+      ["Status", "status"],
+      ["Received at", "received_at"],
+      ["Notified at", "notified_at"],
+      ["Collected at", "collected_at"]
+    ];
+    const csvCell = (value) => {
+      let text = String(value ?? "");
+      if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const lines = [
+      columns.map(([label]) => csvCell(label)).join(","),
+      ...packages.map((item) => columns.map(([, key]) => csvCell(item[key])).join(","))
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "porch-packages-page-" + (state.page + 1) + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Exported " + packages.length + " package rows. Contact details were excluded.");
+  }
+
   async function loadPackages() {
     if (!state.apiKey) return;
     const params = new URLSearchParams({ offset: String(state.page * PAGE_SIZE), limit: String(PAGE_SIZE) });
@@ -474,6 +514,12 @@
       ]);
       $("detail-title").textContent = item.tracking_code;
       $("detail-subtitle").textContent = "Package " + item.id + " · received " + formatDate(item.received_at, { dateStyle: "medium", timeStyle: "short" });
+      const terminalForm = $("terminal-status-form");
+      terminalForm.reset();
+      terminalForm.elements.package_id.value = item.id;
+      terminalForm.hidden = !["admin", "concierge"].includes(state.role)
+        || !["arrived", "notified"].includes(item.status);
+      setMessage($("terminal-status-message"), "");
       target.replaceChildren();
       const grid = makeElement("div", "detail-grid");
       const fields = [
@@ -639,6 +685,7 @@
   $("auth-form").addEventListener("submit", connect);
   $("disconnect-button").addEventListener("click", disconnect);
   $("refresh-button").addEventListener("click", refreshWorkspace);
+  $("export-page").addEventListener("click", exportCurrentPage);
   $("theme-toggle").addEventListener("click", changeTheme);
   $("reveal-key").addEventListener("click", () => {
     const input = $("api-key");
@@ -703,6 +750,33 @@
       await refreshWorkspace();
     } catch (error) {
       setMessage($("collection-message"), error.message, true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  });
+
+  $("terminal-status-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!["admin", "concierge"].includes(state.role)) {
+      setMessage($("terminal-status-message"), "Only administrators and concierges can change terminal status.", true);
+      return;
+    }
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form).entries());
+    const packageId = data.package_id;
+    delete data.package_id;
+    const button = $("terminal-status-button");
+    setButtonBusy(button, true, "Updating status…");
+    try {
+      await api("/api/v1/packages/" + encodeURIComponent(packageId) + "/status", {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
+      $("detail-dialog").close();
+      toast("Package status updated and audit event recorded.");
+      await refreshWorkspace();
+    } catch (error) {
+      setMessage($("terminal-status-message"), error.message, true);
     } finally {
       setButtonBusy(button, false);
     }

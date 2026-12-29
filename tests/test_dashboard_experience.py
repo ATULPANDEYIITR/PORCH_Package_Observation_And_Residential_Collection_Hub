@@ -16,6 +16,8 @@ def test_dashboard_serves_the_complete_operator_experience(client: TestClient):
     assert 'id="collection-dialog"' in page.text
     assert 'id="theme-toggle"' in page.text
     assert 'id="package-search"' in page.text
+    assert 'id="export-page"' in page.text
+    assert 'id="terminal-status-form"' in page.text
 
 
 def test_dashboard_assets_are_packaged_and_served(client: TestClient):
@@ -62,3 +64,6 @@ def test_dashboard_script_has_real_api_views_without_persisting_keys(client: Tes
     assert '"/api/v1/notifications/outbox/"' in script.text
     assert "localStorage.setItem(\"porch-api-key\"" not in script.text
     assert "function renderPackages(packages)" in script.text
+    assert "function exportCurrentPage()" in script.text
+    assert '"/api/v1/packages/" + encodeURIComponent(packageId) + "/status"' in script.text
+    assert "recipient_contact" not in script.text[script.text.index("function exportCurrentPage()"):script.text.index("async function loadPackages()")]

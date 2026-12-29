@@ -23,9 +23,11 @@ The interface is built with semantic HTML, CSS design tokens and browser-native 
 - Offset pagination using the existing API limit.
 - Package detail dialog with role-redacted contact fields.
 - Collection history for each package.
-- Role-aware actions: collectors can complete a notified handover but cannot register arrivals or acknowledge notification.
+- Admin/concierge terminal-status actions for eligible packages, requiring a reason and using the existing audit-backed API.
+- Export of the currently loaded package page to CSV. Contact values are excluded and formula-leading cell content is neutralised.
+- Role-aware actions: collectors can complete a notified handover but cannot register arrivals, acknowledge notifications or change terminal status.
 
-Search is intentionally scoped to the current API page. It does not imply a repository-wide tracking-code search endpoint.
+Search is intentionally scoped to the current API page. It does not imply a repository-wide tracking-code search endpoint. CSV export is likewise scoped to the currently loaded and locally filtered page; it is not a bulk export API.
 
 ### Notifications
 

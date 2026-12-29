@@ -151,7 +151,7 @@
         </section>
 
         <section class="surface register-surface">
-          <div class="surface-heading"><div><p class="eyebrow">LIVE REGISTER</p><h3>All packages</h3></div><span id="package-count" class="surface-tag">0 RECORDS</span></div>
+          <div class="surface-heading register-surface-heading"><div><p class="eyebrow">LIVE REGISTER</p><h3>All packages</h3></div><div class="register-heading-actions"><span id="package-count" class="surface-tag">0 RECORDS</span><button id="export-page" class="button button-quiet button-small" type="button">↓ Export page</button></div></div>
           <div class="registry-filters">
             <label class="search-box"><span aria-hidden="true">⌕</span><input id="package-search" type="search" placeholder="Search tracking, recipient, carrier…" autocomplete="off"><kbd>/</kbd></label>
             <label class="filter-control"><span>Unit</span><input id="unit-filter" maxlength="32" placeholder="All units"></label>
@@ -207,6 +207,15 @@
   <dialog id="detail-dialog" class="app-dialog detail-dialog">
     <div class="dialog-heading"><div><p class="eyebrow">PACKAGE RECORD</p><h2 id="detail-title">Package details</h2><p id="detail-subtitle" class="dialog-copy">Full custody record and handover history.</p></div><button type="button" id="close-detail-dialog" class="dialog-close" aria-label="Close dialog">×</button></div>
     <div id="package-detail-content" class="detail-content"><div class="loading-placeholder">Loading package record…</div></div>
+    <form id="terminal-status-form" class="terminal-status-form" hidden>
+      <input type="hidden" name="package_id">
+      <h3>Close package lifecycle</h3>
+      <p class="dialog-copy">For returned or lost parcels, record a clear operational reason.</p>
+      <label>Terminal status<select name="status"><option value="returned">Returned to sender</option><option value="lost">Marked as lost</option></select></label>
+      <label>Reason<textarea name="reason" maxlength="240" rows="3" required placeholder="Explain why the package is being closed"></textarea></label>
+      <button id="terminal-status-button" class="button button-primary full-button" type="submit">Save status change <span>↗</span></button>
+      <p id="terminal-status-message" class="form-message" role="status"></p>
+    </form>
   </dialog>
 
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
