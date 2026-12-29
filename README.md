@@ -1,26 +1,27 @@
 # PORCH - Package Observation & Residential Collection Hub
 
-PORCH is a package-intake and custody-tracking application for apartment buildings and gated residential communities. It records deliveries, routes resident notifications into a durable outbox, enforces package lifecycle rules, and captures verified handovers with an audit trail.
+PORCH is a package-intake and custody-tracking application for apartment buildings and gated residential communities. It records deliveries, routes resident notifications into a durable outbox, enforces package lifecycle rules, and captures handovers with an audit trail.
 
 ## Current capabilities
 
 - Package intake with normalized, unique tracking codes and resident/unit metadata.
 - Durable SQLite development storage and PostgreSQL production storage.
 - Package lifecycle: arrived → notified → collected, with controlled returned and lost terminal outcomes.
-- Verified collection records with operator, recipient and verification method.
+- Collection records with operator, recipient and recorded verification method.
 - Role-based API-key access for administrators, concierges and collectors.
 - Collector responses redact recipient contact details.
 - Transactional audit events and notification outbox records.
-- Provider-neutral notification dispatcher with bounded retries, lease recovery and idempotency guidance.
+- Provider-neutral outbox dispatcher with bounded retries, lease recovery and at-least-once delivery semantics.
+- Optional HTTPS webhook adapter and separately deployable worker CLI.
 - Operational analytics, filtered/paginated package queries, liveness and readiness endpoints.
 - Browser dashboard for package registration, tracking and handover operations.
 - Alembic migrations, Docker deployment, automated tests and GitHub Actions quality checks.
 
-Notification delivery is deliberately not represented as complete without a real provider adapter. Package intake writes a pending outbox record. A configured gateway must be supplied to OutboxDispatcher to send email, SMS or in-app messages. The concierge acknowledgement endpoint records that the resident was informed through the operator's chosen channel.
+The optional notification worker is disabled unless an operator configures an HTTPS receiver and bearer token. PORCH does not claim that an email or SMS provider is configured. The receiver must deduplicate requests by the outbox ID in the Idempotency-Key header.
 
 ## Technology
 
-Python 3.11+, FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL (production), SQLite (local development), pytest and a dependency-free HTML/CSS/JavaScript dashboard.
+Python 3.11+, FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL (production), SQLite (local development), pytest and a dependency-free HTML/CSS/JavaScript dashboard. The webhook transport uses only the Python standard library.
 
 ## Quick start - Windows PowerShell
 
@@ -60,7 +61,7 @@ All application endpoints are versioned under /api/v1 and require Authorization:
 | GET | /api/v1/packages | admin, concierge, collector | Filter and paginate package records |
 | GET | /api/v1/packages/{id} | admin, concierge, collector | Retrieve a package |
 | POST | /api/v1/packages/{id}/notifications/acknowledge | admin, concierge | Record that the resident was informed |
-| POST | /api/v1/packages/{id}/collections | admin, concierge, collector | Verify and record handover |
+| POST | /api/v1/packages/{id}/collections | admin, concierge, collector | Record a handover |
 | GET | /api/v1/packages/{id}/collections | admin, concierge, collector | Retrieve custody history |
 | POST | /api/v1/packages/{id}/status | admin, concierge | Mark a package returned or lost |
 | GET | /api/v1/notifications/outbox | admin, concierge | View pending notification work |
@@ -70,6 +71,23 @@ All application endpoints are versioned under /api/v1 and require Authorization:
 | GET | /health/ready | public | Database readiness |
 
 See [API details](docs/api.md), [architecture](docs/architecture.md), [security guidance](docs/security.md) and [operations](docs/operations.md).
+
+## Notification worker
+
+Set PORCH_NOTIFICATION_WEBHOOK_URL and PORCH_NOTIFICATION_WEBHOOK_TOKEN in the deployment environment. The webhook URL must use HTTPS and must not contain credentials, query parameters or fragments. Start the worker directly with:
+
+~~~bash
+porch-worker --once
+porch-worker
+~~~
+
+For Docker Compose, enable the optional worker profile:
+
+~~~bash
+docker compose --profile notifications up --build -d notification-worker
+~~~
+
+The worker is not started by default. Delivery is at-least-once; the receiver must use the Idempotency-Key header to suppress duplicate side effects. See [notification operations](docs/operations.md#notification-delivery).
 
 ## Database and migrations
 
@@ -91,7 +109,7 @@ coverage report
 ruff check src tests migrations
 ~~~
 
-Tests cover API authentication and roles, package state transitions, collection verification, database persistence/version conflicts, data redaction, notification retries, analytics and dashboard delivery. The GitHub Actions workflow runs tests, coverage, Ruff, dependency auditing and a Docker build.
+Tests cover API authentication and roles, package state transitions, collection records, database persistence/version conflicts, data redaction, notification retries, webhook request safety, worker delivery, analytics and dashboard delivery. GitHub Actions runs tests, coverage, Ruff, dependency auditing and a Docker build.
 
 ## Docker deployment
 
@@ -106,7 +124,7 @@ The Compose stack runs PostgreSQL and PORCH. The application container runs migr
 
 ## Data protection
 
-Recipient contact values and handover records can contain personal information. Restrict database and backup access, encrypt storage and transport at the infrastructure layer, avoid entering OTPs or identity-document numbers into free-text notes, define retention periods, and do not use real resident data in tests. The collector role does not receive recipient contact details in package responses.
+Recipient contact values, notification payloads and handover records can contain personal information. Restrict database and backup access, encrypt storage and transport at the infrastructure layer, avoid entering OTPs or identity-document numbers into free-text notes, define retention periods, and do not use real resident data in tests. The collector role does not receive recipient contact details in package responses.
 
 ## License
 

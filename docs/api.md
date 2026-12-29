@@ -25,7 +25,7 @@ Duplicate tracking codes return 409. Invalid input returns 422. The response con
 
 First acknowledge that the resident has been informed using POST /api/v1/packages/{id}/notifications/acknowledge. Then submit POST /api/v1/packages/{id}/collections with recipient_name, verification_method and an optional verification_note.
 
-Allowed verification methods are otp, id_check and resident_confirmation. Do not put the OTP value, ID number or identity-document image in the request. A name mismatch, invalid lifecycle transition or stale concurrent update returns 409.
+Allowed verification methods are otp, id_check and resident_confirmation. The current API records the selected verification method and checks the submitted resident name against the package record; it does not generate or validate an OTP challenge. Do not put the OTP value, ID number or identity-document image in the request. A name mismatch, invalid lifecycle transition or stale concurrent update returns 409.
 
 ## Listing and filtering
 
@@ -33,9 +33,15 @@ GET /api/v1/packages?status=arrived&unit_number=B-204&offset=0&limit=50
 
 status is optional; unit_number is an exact match. Offset must be non-negative; limit is between 1 and 100. Collectors receive recipient_contact: null even when a contact is stored.
 
-## Notification outbox
+## Notification outbox and delivery worker
 
-GET /api/v1/notifications/outbox returns pending notification events. Delivery is not automatic until a production NotificationGateway adapter and worker are configured. OutboxDispatcher provides claiming, processing leases, retry scheduling, bounded attempts and failed/dead-letter status. Delivery is at-least-once; adapters should pass the outbox ID as an idempotency key to providers that support it.
+GET /api/v1/notifications/outbox returns pending notification events. Intake creates durable outbox records, but no provider is contacted until the separately deployed worker is enabled and configured.
+
+The optional worker uses the standard-library HTTPS webhook adapter. Configure both PORCH_NOTIFICATION_WEBHOOK_URL and PORCH_NOTIFICATION_WEBHOOK_TOKEN. The endpoint must be HTTPS and must not include URL credentials, query parameters or fragments. The worker sends JSON containing id, channel, destination, template and payload. It sends the outbox ID in the Idempotency-Key header and a Bearer token in Authorization. The receiver should deduplicate by Idempotency-Key and return a 2xx response only after accepting the event.
+
+Run porch-worker --once for a single batch or porch-worker for continuous polling. The optional Compose worker is enabled with docker compose --profile notifications up -d notification-worker. The worker is not enabled by default. A provider-neutral webhook is a transport adapter, not a claim that email or SMS delivery is configured.
+
+Delivery is at-least-once: a process can crash after receiver acceptance and before the database acknowledgement. Receiver-side idempotency is required to prevent duplicate side effects. Redirects are rejected, request timeouts are bounded, and response bodies are not written to logs or stored in error fields. Retry scheduling and dead-letter state are handled by OutboxDispatcher.
 
 ## Analytics and audit
 

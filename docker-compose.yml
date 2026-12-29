@@ -3,13 +3,13 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-porch}
-      POSTGRES_USER: ${POSTGRES_USER:-porch}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: \${POSTGRES_DB:-porch}
+      POSTGRES_USER: \${POSTGRES_USER:-porch}
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - porch-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-porch} -d ${POSTGRES_DB:-porch}"]
+      test: ["CMD-SHELL", "pg_isready -U \${POSTGRES_USER:-porch} -d \${POSTGRES_DB:-porch}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -19,8 +19,8 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      PORCH_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-porch}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-porch}
-      PORCH_API_TOKEN: ${PORCH_API_TOKEN:?Set PORCH_API_TOKEN in .env}
+      PORCH_DATABASE_URL: postgresql+psycopg://\${POSTGRES_USER:-porch}:\${POSTGRES_PASSWORD}@db:5432/\${POSTGRES_DB:-porch}
+      PORCH_API_TOKEN: \${PORCH_API_TOKEN:?Set PORCH_API_TOKEN in .env}
       PORCH_ENVIRONMENT: production
       PORCH_CREATE_SCHEMA: "false"
       PORCH_LOG_LEVEL: INFO
@@ -41,6 +41,31 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+    networks: [porch-internal]
+
+  notification-worker:
+    profiles: ["notifications"]
+    build: .
+    command: ["porch-worker"]
+    restart: unless-stopped
+    environment:
+      PORCH_DATABASE_URL: postgresql+psycopg://\${POSTGRES_USER:-porch}:\${POSTGRES_PASSWORD}@db:5432/\${POSTGRES_DB:-porch}
+      PORCH_LOG_LEVEL: INFO
+      PORCH_NOTIFICATION_WEBHOOK_URL: \${PORCH_NOTIFICATION_WEBHOOK_URL:-}
+      PORCH_NOTIFICATION_WEBHOOK_TOKEN: \${PORCH_NOTIFICATION_WEBHOOK_TOKEN:-}
+      PORCH_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS: \${PORCH_NOTIFICATION_WEBHOOK_TIMEOUT_SECONDS:-10}
+      PORCH_NOTIFICATION_POLL_INTERVAL_SECONDS: \${PORCH_NOTIFICATION_POLL_INTERVAL_SECONDS:-5}
+      PORCH_NOTIFICATION_BATCH_SIZE: \${PORCH_NOTIFICATION_BATCH_SIZE:-50}
+      PORCH_NOTIFICATION_MAX_ATTEMPTS: \${PORCH_NOTIFICATION_MAX_ATTEMPTS:-5}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      app:
+        condition: service_healthy
     networks: [porch-internal]
 
 volumes:
