@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from conftest import auth
 from sqlalchemy import select
 
-from conftest import auth
 from porch_package_observation_and_residential_collection_hub.models import (
     AuditEvent,
     NotificationOutbox,
