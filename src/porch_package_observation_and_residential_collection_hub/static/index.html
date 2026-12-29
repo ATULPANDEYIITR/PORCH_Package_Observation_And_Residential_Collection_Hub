@@ -1,75 +1,214 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="PORCH residential package intake and collection dashboard">
-  <title>PORCH Operations</title>
+  <meta name="theme-color" content="#111a2e">
+  <meta name="description" content="PORCH residential package operations, custody tracking and notification control centre.">
+  <meta name="color-scheme" content="light dark">
+  <title>PORCH | Residential Operations</title>
+  <link rel="icon" href="/icons/porch-mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/components.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to workspace</a>
   <header class="topbar">
-    <div class="brand-mark" aria-hidden="true">P</div>
-    <div><strong>PORCH</strong><span>Package Operations</span></div>
+    <a class="brand" href="/" aria-label="PORCH home">
+      <img src="/icons/porch-mark.svg" alt="" width="42" height="42">
+      <span class="brand-copy"><strong>PORCH</strong><small>RESIDENTIAL OPERATIONS</small></span>
+    </a>
+    <div class="topbar-divider" aria-hidden="true"></div>
+    <div class="workspace-label"><span class="workspace-dot"></span><span>Package command centre</span></div>
     <div class="topbar-spacer"></div>
-    <span id="connection-state" class="connection-state">Not connected</span>
+    <div class="topbar-actions">
+      <span id="connection-state" class="connection-chip disconnected"><span class="connection-dot"></span><span id="connection-label">Offline session</span></span>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+      </button>
+      <button id="install-button" class="button button-quiet install-button" type="button" hidden>Install app</button>
+      <button id="disconnect-button" class="button button-quiet disconnect-button" type="button" hidden>Disconnect</button>
+    </div>
   </header>
-  <main class="shell">
-    <section class="intro">
-      <div><p class="eyebrow">RESIDENTIAL OPERATIONS</p><h1>Package desk</h1><p class="muted">Register arrivals, track custody and verify resident handovers.</p></div>
-      <div class="auth-panel">
-        <label for="api-key">Operator API key</label>
-        <div class="auth-row"><input id="api-key" type="password" autocomplete="off" placeholder="Paste configured API key"><button id="connect-button" class="button primary">Connect</button></div>
-        <small id="auth-message" class="muted">Keys stay in this browser tab and are not saved.</small>
+
+  <main id="main-content" class="app-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p id="today-label" class="eyebrow">RESIDENTIAL OPERATIONS</p>
+        <h1 id="hero-title">The front desk,<br><span>in sync.</span></h1>
+        <p class="hero-subtitle">A clearer view of every arrival, every handover and everything that needs attention.</p>
+        <div class="hero-meta">
+          <span class="meta-pulse"></span>
+          <span id="refresh-label">Connect to load live operations</span>
+        </div>
+      </div>
+
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="auth-card-top">
+          <div class="auth-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.5 3.1 8.4 7.5 9.8 4.4-1.4 7.5-5.3 7.5-9.8V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <div><p class="eyebrow">SECURE ACCESS</p><h2 id="auth-title">Operator session</h2></div>
+          <span id="session-role" class="role-pill" hidden></span>
+        </div>
+        <form id="auth-form">
+          <label for="api-key">API access key</label>
+          <div class="secret-field">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your operator key" aria-describedby="auth-message">
+            <button id="reveal-key" class="reveal-button" type="button" aria-label="Show API key">Show</button>
+          </div>
+          <button id="connect-button" class="button button-primary auth-submit" type="submit">
+            <span>Connect securely</span><span aria-hidden="true">↗</span>
+          </button>
+        </form>
+        <p id="auth-message" class="auth-hint" role="status">Your key stays in this tab's memory and is never saved.</p>
+      </section>
+      <div class="hero-orb hero-orb-one" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-two" aria-hidden="true"></div>
+    </section>
+
+    <nav class="view-nav" aria-label="Workspace views">
+      <div class="nav-tabs" role="tablist" aria-label="PORCH workspace">
+        <button class="nav-tab active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="overview-view" data-view="overview"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-tab" id="tab-packages" type="button" role="tab" aria-selected="false" aria-controls="packages-view" data-view="packages"><span class="nav-icon">▤</span>Packages</button>
+        <button class="nav-tab" id="tab-notifications" type="button" role="tab" aria-selected="false" aria-controls="notifications-view" data-view="notifications"><span class="nav-icon">⌁</span>Notifications<span id="failed-nav-count" class="nav-count" hidden>0</span></button>
+      </div>
+      <div class="view-actions">
+        <span id="last-updated" class="last-updated">Not synced</span>
+        <button id="refresh-button" class="button button-outline" type="button" disabled><span class="refresh-icon" aria-hidden="true">↻</span>Refresh</button>
+      </div>
+    </nav>
+
+    <section id="overview-view" class="view-panel" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="section-heading">
+        <div><p class="eyebrow">AT A GLANCE</p><h2>Today's operations</h2><p class="section-copy">Live totals across your package register.</p></div>
+        <span class="live-label"><span></span>LIVE DATA</span>
+      </div>
+
+      <div class="metric-grid">
+        <article class="metric-card metric-total"><div class="metric-top"><span>Total packages</span><span class="metric-icon">▦</span></div><strong id="metric-total" class="metric-value">—</strong><small>All recorded arrivals</small></article>
+        <article class="metric-card metric-arrived"><div class="metric-top"><span>New arrivals</span><span class="metric-icon">↘</span></div><strong id="metric-arrived" class="metric-value">—</strong><small>Awaiting notification</small></article>
+        <article class="metric-card metric-notified"><div class="metric-top"><span>Ready to collect</span><span class="metric-icon">◎</span></div><strong id="metric-notified" class="metric-value">—</strong><small>Resident has been informed</small></article>
+        <article class="metric-card metric-collected"><div class="metric-top"><span>Handed over</span><span class="metric-icon">✓</span></div><strong id="metric-collected" class="metric-value">—</strong><small>Completed collections</small></article>
+        <article class="metric-card metric-pending"><div class="metric-top"><span>Notice queue</span><span class="metric-icon">↗</span></div><strong id="metric-pending" class="metric-value">—</strong><small>Pending notification events</small></article>
+      </div>
+
+      <div class="overview-grid">
+        <section class="surface workflow-surface">
+          <div class="surface-heading"><div><p class="eyebrow">PACKAGE JOURNEY</p><h3>Lifecycle distribution</h3></div><span class="surface-tag">STATUS</span></div>
+          <div class="journey-layout">
+            <div class="completion-visual">
+              <div id="completion-donut" class="completion-donut"><div class="donut-center"><strong id="completion-rate">—</strong><span>collected</span></div></div>
+              <p id="completion-caption" class="completion-caption">Connect to view progress</p>
+            </div>
+            <div id="status-breakdown" class="status-breakdown">
+              <div class="empty-inline">Live package counts will appear here.</div>
+            </div>
+          </div>
+          <div class="workflow-foot"><span>Every package follows a traceable custody lifecycle.</span><button class="text-link" type="button" data-open-view="packages">Open register <span>→</span></button></div>
+        </section>
+
+        <section class="surface activity-surface">
+          <div class="surface-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h3>Recent activity</h3></div><span class="surface-tag">LATEST EVENTS</span></div>
+          <div id="activity-list" class="activity-list"><div class="empty-state-card"><span class="empty-icon">◷</span><strong>Nothing to show yet</strong><p>Connect to view recorded operations.</p></div></div>
+          <p id="activity-note" class="surface-footnote">Activity is available to administrators with audit access.</p>
+        </section>
+      </div>
+
+      <section class="next-step-banner">
+        <div class="next-step-icon" aria-hidden="true">✦</div>
+        <div><strong>Keep the handover chain complete.</strong><p>Register every arrival, record resident notification and close the loop with a verified collection.</p></div>
+        <button class="button button-light" type="button" data-open-view="packages">Go to packages <span>→</span></button>
+      </section>
+    </section>
+
+    <section id="packages-view" class="view-panel" role="tabpanel" aria-labelledby="tab-packages" hidden>
+      <div class="section-heading section-heading-row">
+        <div><p class="eyebrow">INTAKE & CUSTODY</p><h2>Package register</h2><p class="section-copy">Search, inspect and move packages through their lifecycle.</p></div>
+        <button id="toggle-intake" class="button button-primary" type="button" aria-expanded="true" aria-controls="intake-card">＋ New arrival</button>
+      </div>
+      <div class="registry-layout">
+        <section id="intake-card" class="surface intake-surface">
+          <div class="surface-heading"><div><p class="eyebrow">START HERE</p><h3>Register an arrival</h3></div><span class="intake-step">01 / INTAKE</span></div>
+          <form id="package-form">
+            <div class="form-grid">
+              <label>Tracking code<input name="tracking_code" maxlength="64" required placeholder="PX-1042" autocomplete="off"></label>
+              <label>Carrier<input name="carrier" maxlength="80" required placeholder="Courier company"></label>
+              <label>Building / unit<input name="unit_number" maxlength="32" required placeholder="B-204"></label>
+              <label>Recipient name<input name="recipient_name" maxlength="120" required placeholder="Resident name"></label>
+              <label>Sender <span class="optional-label">OPTIONAL</span><input name="sender" maxlength="120" placeholder="Online store"></label>
+              <label>Recipient contact <span class="optional-label">OPTIONAL</span><input name="recipient_contact" maxlength="160" placeholder="Email or phone"></label>
+              <label class="full-width">Parcel description <span class="optional-label">OPTIONAL</span><input name="description" maxlength="240" placeholder="Package type or identifying detail"></label>
+            </div>
+            <button id="register-button" class="button button-primary full-button" type="submit">Register package <span>↗</span></button>
+            <p id="form-message" class="form-message" role="status"></p>
+          </form>
+          <div class="privacy-note"><span aria-hidden="true">◈</span><span>Only record information needed to identify and safely hand over the parcel. Never store OTP or ID numbers in notes.</span></div>
+        </section>
+
+        <section class="surface register-surface">
+          <div class="surface-heading"><div><p class="eyebrow">LIVE REGISTER</p><h3>All packages</h3></div><span id="package-count" class="surface-tag">0 RECORDS</span></div>
+          <div class="registry-filters">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="package-search" type="search" placeholder="Search tracking, recipient, carrier…" autocomplete="off"><kbd>/</kbd></label>
+            <label class="filter-control"><span>Unit</span><input id="unit-filter" maxlength="32" placeholder="All units"></label>
+            <label class="filter-control"><span>Status</span><select id="status-filter"><option value="">All statuses</option><option value="arrived">Arrived</option><option value="notified">Notified</option><option value="collected">Collected</option><option value="returned">Returned</option><option value="lost">Lost</option></select></label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table"><thead><tr><th>Package</th><th>Recipient</th><th>Carrier</th><th>Status</th><th>Received</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="package-rows"><tr><td colspan="6" class="empty-state">Connect with an operator key to load packages.</td></tr></tbody></table>
+          </div>
+          <div class="table-footer"><p id="table-message" class="table-message" aria-live="polite">Package results appear here after connection.</p><div class="pagination"><button id="previous-page" class="button button-small button-quiet" type="button" disabled>← Previous</button><span id="page-indicator">Page 1</span><button id="next-page" class="button button-small button-quiet" type="button" disabled>Next →</button></div></div>
+        </section>
       </div>
     </section>
-    <section class="metrics" aria-label="Package metrics">
-      <article class="metric"><span>Total packages</span><strong id="metric-total">—</strong></article>
-      <article class="metric"><span>Awaiting notification</span><strong id="metric-arrived">—</strong></article>
-      <article class="metric"><span>Awaiting collection</span><strong id="metric-notified">—</strong></article>
-      <article class="metric"><span>Pending in-app notices</span><strong id="metric-pending">—</strong></article>
+
+    <section id="notifications-view" class="view-panel" role="tabpanel" aria-labelledby="tab-notifications" hidden>
+      <div class="section-heading">
+        <div><p class="eyebrow">MESSAGE CONTROL</p><h2>Notification centre</h2><p class="section-copy">Track queued events and recover failed deliveries safely.</p></div>
+        <span class="delivery-note"><span></span>Provider delivery is opt-in</span>
+      </div>
+      <div class="notice-summary-grid">
+        <article class="notice-summary"><span class="summary-icon summary-blue">↗</span><div><small>Pending events</small><strong id="notification-pending-count">—</strong><p>Waiting for the worker to claim</p></div></article>
+        <article class="notice-summary"><span class="summary-icon summary-red">!</span><div><small>Failed events</small><strong id="notification-failed-count">—</strong><p>Require operator investigation</p></div></article>
+        <article class="notice-summary"><span class="summary-icon summary-green">✓</span><div><small>Delivery model</small><strong>At-least-once</strong><p>Receiver must deduplicate by event ID</p></div></article>
+      </div>
+      <div class="notification-grid">
+        <section class="surface">
+          <div class="surface-heading"><div><p class="eyebrow">OUTBOX</p><h3>Pending queue</h3></div><span class="surface-tag">READY TO DISPATCH</span></div>
+          <div id="pending-notice-list" class="notice-list"><div class="empty-state-card"><span class="empty-icon">⌁</span><strong>Queue is waiting</strong><p>Connect to load pending events.</p></div></div>
+        </section>
+        <section class="surface">
+          <div class="surface-heading"><div><p class="eyebrow">RECOVERY</p><h3>Failed deliveries</h3></div><span id="failed-access-tag" class="surface-tag">ADMIN ACCESS</span></div>
+          <div id="failed-notice-list" class="notice-list"><div class="empty-state-card"><span class="empty-icon">!</span><strong>Recovery queue</strong><p>Administrator access is required to review failed events.</p></div></div>
+        </section>
+      </div>
+      <div class="webhook-callout"><div class="callout-mark">↗</div><div><strong>Delivery stays under your control.</strong><p>PORCH records notification work in its database. The separate worker sends events only after an administrator configures a trusted HTTPS receiver and its secret.</p></div><a href="https://github.com/ATULPANDEYIITR/PORCH_Package_Observation_And_Residential_Collection_Hub/blob/development/porch-notification-runtime/docs/operations.md#notification-delivery" target="_blank" rel="noreferrer">Worker runbook ↗</a></div>
     </section>
-    <div class="content-grid">
-      <section class="panel intake-panel">
-        <div class="panel-heading"><div><p class="eyebrow">NEW ARRIVAL</p><h2>Register package</h2></div></div>
-        <form id="package-form">
-          <div class="form-grid">
-            <label>Tracking code<input name="tracking_code" maxlength="64" required placeholder="PX-1042"></label>
-            <label>Carrier<input name="carrier" maxlength="80" required placeholder="Courier company"></label>
-            <label>Building / unit<input name="unit_number" maxlength="32" required placeholder="B-204"></label>
-            <label>Recipient name<input name="recipient_name" maxlength="120" required placeholder="Resident name"></label>
-            <label>Sender<input name="sender" maxlength="120" placeholder="Optional"></label>
-            <label>Recipient contact<input name="recipient_contact" maxlength="160" placeholder="Optional"></label>
-            <label class="full-width">Description<input name="description" maxlength="240" placeholder="Parcel description (optional)"></label>
-          </div>
-          <button class="button primary full-button" type="submit">Register arrival</button>
-          <p id="form-message" class="form-message" role="status"></p>
-        </form>
-      </section>
-      <section class="panel work-panel">
-        <div class="panel-heading"><div><p class="eyebrow">LIVE REGISTER</p><h2>Package tracking</h2></div><button id="refresh-button" class="button subtle" disabled>Refresh</button></div>
-        <div class="filters">
-          <label class="search-label">Unit<input id="unit-filter" placeholder="Filter by unit"></label>
-          <label>Status<select id="status-filter"><option value="">All statuses</option><option value="arrived">Arrived</option><option value="notified">Notified</option><option value="collected">Collected</option><option value="returned">Returned</option><option value="lost">Lost</option></select></label>
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>Tracking</th><th>Recipient / Unit</th><th>Carrier</th><th>Status</th><th>Received</th><th>Action</th></tr></thead><tbody id="package-rows"><tr><td colspan="6" class="empty-state">Connect with an operator API key to load package records.</td></tr></tbody></table></div>
-        <p id="table-message" class="muted table-message" aria-live="polite"></p>
-      </section>
-    </div>
-    <footer>PORCH · Operational records are access-controlled. Notification records are queued until a delivery provider is configured.</footer>
+
+    <footer class="app-footer"><span>PORCH <b>·</b> Package Observation & Residential Collection Hub</span><span>Secure operations <i></i> Designed for clarity</span></footer>
   </main>
-  <dialog id="collection-dialog">
+
+  <dialog id="collection-dialog" class="app-dialog">
     <form id="collection-form" method="dialog">
-      <div class="panel-heading"><div><p class="eyebrow">CUSTODY CONTROL</p><h2>Verify handover</h2></div><button type="button" id="close-dialog" class="button subtle">Close</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">CUSTODY CONTROL · STEP 03</p><h2>Confirm handover</h2><p class="dialog-copy">Record the resident and verification method before closing this package.</p></div><button type="button" id="close-collection-dialog" class="dialog-close" aria-label="Close dialog">×</button></div>
       <input type="hidden" name="package_id">
-      <label>Recipient name<input name="recipient_name" required maxlength="120"></label>
-      <label>Verification method<select name="verification_method"><option value="resident_confirmation">Resident confirmation</option><option value="otp">OTP checked</option><option value="id_check">ID checked</option></select></label>
-      <label>Operator note<input name="verification_note" maxlength="240" placeholder="Optional, do not enter ID or OTP values"></label>
-      <button class="button primary full-button" type="submit">Confirm collection</button>
+      <label>Recipient name<input name="recipient_name" required maxlength="120" autocomplete="off"></label>
+      <label>Verification method<select name="verification_method"><option value="resident_confirmation">Resident confirmation</option><option value="otp">OTP checked by operator</option><option value="id_check">ID checked by operator</option></select></label>
+      <p class="field-hint">PORCH records the selected method. It does not generate or validate an OTP. Never enter the OTP or identity number below.</p>
+      <label>Operator note <span class="optional-label">OPTIONAL</span><input name="verification_note" maxlength="240" placeholder="Short handover note"></label>
+      <button id="confirm-collection-button" class="button button-primary full-button" type="submit">Confirm collection <span>✓</span></button>
       <p id="collection-message" class="form-message" role="status"></p>
     </form>
   </dialog>
+
+  <dialog id="detail-dialog" class="app-dialog detail-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">PACKAGE RECORD</p><h2 id="detail-title">Package details</h2><p id="detail-subtitle" class="dialog-copy">Full custody record and handover history.</p></div><button type="button" id="close-detail-dialog" class="dialog-close" aria-label="Close dialog">×</button></div>
+    <div id="package-detail-content" class="detail-content"><div class="loading-placeholder">Loading package record…</div></div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

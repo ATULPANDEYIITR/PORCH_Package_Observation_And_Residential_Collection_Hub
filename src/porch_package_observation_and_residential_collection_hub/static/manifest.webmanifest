@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "PORCH | Residential Operations",
+  "short_name": "PORCH",
+  "description": "Package intake, custody tracking and residential collection operations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#111a2e",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/porch-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

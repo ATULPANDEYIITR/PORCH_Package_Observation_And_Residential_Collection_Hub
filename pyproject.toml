@@ -41,7 +41,13 @@ show_missing = true
 fail_under = 70
 
 [tool.setuptools.package-data]
-porch_package_observation_and_residential_collection_hub = ["static/*.html", "static/*.js", "static/*.css"]
+porch_package_observation_and_residential_collection_hub = [
+  "static/*.html",
+  "static/*.js",
+  "static/*.css",
+  "static/*.webmanifest",
+  "static/icons/*.svg"
+]
 
 [tool.ruff]
 target-version = "py311"
